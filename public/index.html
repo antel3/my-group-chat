@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0ea5e9">
+  <link rel="manifest" href="/manifest.json">
+  <title>شات الشلة 💬</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* شاشة الدخول وإنشاء الحساب */
+    #auth-screen {
+      background: #1e293b;
+      padding: 28px;
+      border-radius: 18px;
+      width: 92%;
+      max-width: 390px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.45);
+      text-align: center;
+    }
+    #auth-screen h2 { color: #38bdf8; margin-bottom: 6px; }
+    .auth-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 15px 0;
+      background: #0f172a;
+      padding: 5px;
+      border-radius: 12px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #94a3b8;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .auth-tab.active { background: #0ea5e9; color: #fff; }
+    .auth-input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    #auth-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: #0ea5e9;
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+    #auth-error { color: #f87171; font-size: 13px; margin-top: 8px; min-height: 18px; }
+    .avatar-picker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .avatar-choice {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid #334155;
+      background: #0f172a;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .avatar-choice.selected { border-color: #38bdf8; background: #1e3a5f; }
+
+    /* واجهة الشات */
+    #chat-container {
+      display: none;
+      width: 100%;
+      max-width: 900px;
+      height: 100dvh;
+      background: #1e293b;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      #chat-container { height: 94vh; border-radius: 16px; box-shadow: 0 15px 40px rgba(0,0,0,0.5); }
+    }
+
+    /* القائمة الجانبية للمتصلين */
+    #sidebar {
+      width: 220px;
+      background: #0f172a;
+      border-left: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+    }
+    #sidebar h4 { color: #38bdf8; font-size: 14px; margin-bottom: 12px; }
+    #online-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .online-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #1e293b;
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .online-item .call-actions { margin-right: auto; display: flex; gap: 4px; }
+    .mini-btn {
+      background: #334155;
+      border: none;
+      color: #fff;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .mini-btn:hover { background: #0ea5e9; }
+
+    @media (max-width: 700px) {
+      #sidebar { display: none; position: fixed; inset: 0 0 0 auto; z-index: 50; width: 260px; }
+      #sidebar.open { display: flex; }
+    }
+
+    .avatar-img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* منطقة المحادثة الرئيسية */
+    #main-chat { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    header {
+      background: #0f172a;
+      padding: 10px 14px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; }
+    .header-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #install-btn { background: #10b981; border-color: #10b981; display: none; font-weight: bold; }
+
+    #messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-row { display: flex; gap: 8px; align-items: flex-end; max-width: 85%; }
+    .msg-row.mine { align-self: flex-start; }
+    .msg-row.other { align-self: flex-end; flex-direction: row-reverse; }
+
+    .msg {
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+      position: relative;
+      min-width: 110px;
+    }
+    .mine .msg { background: #0ea5e9; color: #fff; border-bottom-right-radius: 4px; }
+    .other .msg { background: #334155; color: #f8fafc; border-bottom-left-radius: 4px; }
+    .msg-meta { font-size: 11px; opacity: 0.85; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 8px; }
+    .msg img.chat-img, .msg video.chat-video { max-width: 240px; max-height: 280px; border-radius: 10px; margin-top: 4px; display: block; }
+    .msg audio { width: 220px; height: 34px; margin-top: 4px; }
+
+    .reply-quote {
+      background: rgba(0,0,0,0.22);
+      border-right: 3px solid #38bdf8;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 5px;
+      opacity: 0.9;
+    }
+    .msg-actions {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .react-btn {
+      background: rgba(15,23,42,0.45);
+      border: none;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .sys-msg {
+      align-self: center;
+      font-size: 12px;
+      color: #94a3b8;
+      background: #0f172a;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    #typing-bar { font-size: 12px; color: #38bdf8; padding: 0 14px 4px; min-height: 18px; }
+    #reply-bar {
+      display: none;
+      background: #0f172a;
+      padding: 6px 14px;
+      font-size: 12px;
+      border-top: 1px solid #334155;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #form {
+      display: flex;
+      padding: 10px;
+      background: #0f172a;
+      gap: 6px;
+      align-items: center;
+    }
+    #input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 22px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: #334155;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #send-btn { background: #0ea5e9; width: auto; padding: 0 16px; border-radius: 22px; font-weight: bold; font-size: 14px; }
+    #record-btn.recording { background: #ef4444; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+    /* نافذة المكالمة (صوت / فيديو) */
+    #call-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.95);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      padding: 15px;
+    }
+    .videos-box { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 720px; }
+    .videos-box video { width: 46%; min-width: 240px; max-height: 55vh; background: #000; border-radius: 14px; object-fit: cover; border: 2px solid #334155; }
+    #call-controls { display: flex; gap: 12px; }
+    .call-btn { padding: 12px 22px; border-radius: 30px; border: none; font-size: 15px; font-weight: bold; cursor: pointer; color: #fff; }
+    #end-call-btn { background: #ef4444; }
+    #accept-call-btn { background: #10b981; display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة تسجيل الحساب / الدخول -->
+  <div id="auth-screen">
+    <h2>💬 شات الشلة</h2>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login">تسجيل دخول</button>
+      <button class="auth-tab" id="tab-register">حساب جديد</button>
+    </div>
+
+    <input class="auth-input" id="auth-username" placeholder="اسمك (اليوزرنيم)" maxlength="20">
+    <input class="auth-input" id="auth-password" type="password" placeholder="الباسورد">
+
+    <div id="register-extra" style="display:none;">
+      <input class="auth-input" id="auth-group-code" placeholder="كود الشلة السري (الافتراضي: 1234)">
+      <p style="font-size:12px; color:#94a3b8; margin-bottom:6px;">اختر صورة أفاتار أو ارفع صورة:</p>
+      <div class="avatar-picker" id="avatar-picker">
+        <button type="button" class="avatar-choice selected" data-av="😎">😎</button>
+        <button type="button" class="avatar-choice" data-av="🔥">🔥</button>
+        <button type="button" class="avatar-choice" data-av="🦁">🦁</button>
+        <button type="button" class="avatar-choice" data-av="🎮">🎮</button>
+        <button type="button" class="avatar-choice" data-av="👑">👑</button>
+        <label class="avatar-choice" title="رفع صورة">📷<input type="file" id="avatar-upload" accept="image/*" hidden></label>
+      </div>
+    </div>
+
+    <button id="auth-btn">دخول</button>
+    <div id="auth-error"></div>
+  </div>
+
+  <!-- شاشة الشات -->
+  <div id="chat-container">
+    <aside id="sidebar">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h4>🟢 المتصلين (<span id="online-count">0</span>)</h4>
+        <button class="header-btn" id="close-sidebar" style="display:none;">✕</button>
+      </div>
+      <div id="online-list"></div>
+      <button class="header-btn" id="logout-btn" style="margin-top:10px; color:#f87171;">تسجيل خروج</button>
+    </aside>
+
+    <div id="main-chat">
+      <header>
+        <div class="header-left">
+          <button class="header-btn" id="toggle-sidebar">👥 المتصلين</button>
+          <span id="me-avatar"></span>
+          <strong id="me-name" style="font-size:14px;"></strong>
+        </div>
+        <button class="header-btn" id="install-btn">📲 تثبيت التطبيق</button>
+      </header>
+
+      <div id="messages"></div>
+      <div id="typing-bar"></div>
+      <div id="reply-bar">
+        <span id="reply-text"></span>
+        <button type="button" id="cancel-reply" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button>
+      </div>
+
+      <form id="form">
+        <label class="icon-btn" title="إرسال صورة أو فيديو">📎<input type="file" id="media-input" accept="image/*,video/*" hidden></label>
+        <button class="icon-btn" id="record-btn" type="button" title="تسجيل فويس">🎤</button>
+        <input id="input" autocomplete="off" placeholder="اكتب رسالتك..." />
+        <button class="icon-btn" id="send-btn" type="submit">إرسال</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- شاشة المكالمات -->
+  <div id="call-modal">
+    <h3 id="call-status">جاري الاتصال...</h3>
+    <div class="videos-box">
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+    <div id="call-controls">
+      <button class="call-btn" id="accept-call-btn">رد 📞</button>
+      <button class="call-btn" id="end-call-btn">إنهاء ✕</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // تسجيل Service Worker للتثبيت على الموبايل
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('install-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    // === إدارة الدخول والحسابات ===
+    const socket = io();
+    let currentUser = null;
+    let selectedAvatar = '😎';
+    let isRegisterMode = false;
+    let replyTarget = null;
+
+    const authScreen = document.getElementById('auth-screen');
+    const chatContainer = document.getElementById('chat-container');
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const registerExtra = document.getElementById('register-extra');
+    const authBtn = document.getElementById('auth-btn');
+    const authError = document.getElementById('auth-error');
+
+    tabLogin.onclick = () => {
+      isRegisterMode = false;
+      tabLogin.classList.add('active'); tabRegister.classList.remove('active');
+      registerExtra.style.display = 'none'; authBtn.textContent = 'دخول'; authError.textContent = '';
+    };
+    tabRegister.onclick = () => {
+      isRegisterMode = true;
+      tabRegister.classList.add('active'); tabLogin.classList.remove('active');
+      registerExtra.style.display = 'block'; authBtn.textContent = 'إنشاء حساب'; authError.textContent = '';
+    };
+
+    document.querySelectorAll('.avatar-choice[data-av]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.avatar-choice').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedAvatar = btn.dataset.av;
+      };
+    });
+
+    document.getElementById('avatar-upload').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { selectedAvatar = reader.result; };
+      reader.readAsDataURL(file);
+    };
+
+    function renderAvatar(av) {
+      if (av && av.startsWith('data:image')) {
+        return `<img class="avatar-img" src="${av}" alt="avatar">`;
+      }
+      return `<div class="avatar-img">${av || '😎'}</div>`;
+    }
+
+    function openChat(user) {
+      currentUser = user;
+      localStorage.setItem('chat_user', JSON.stringify(user));
+      authScreen.style.display = 'none';
+      chatContainer.style.display = 'flex';
+      document.getElementById('me-name').textContent = user.username;
+      document.getElementById('me-avatar').innerHTML = renderAvatar(user.avatar);
+      socket.emit('join', user);
+    }
+
+    // دخول تلقائي لو محفوظ
+    const savedUser = localStorage.getItem('chat_user');
+    if (savedUser) {
+      try { openChat(JSON.parse(savedUser)); } catch {}
+    }
+
+    authBtn.onclick = async () => {
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const groupCode = document.getElementById('auth-group-code').value;
+      authError.textContent = '';
+
+      const endpoint = isRegisterMode ? '/api/register' : '/api/login';
+      const body = isRegisterMode ? { username, password, avatar: selectedAvatar, groupCode } : { username, password };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) { authError.textContent = data.error; return; }
+      openChat(data.user);
+    };
+
+    document.getElementById('logout-btn').onclick = () => {
+      localStorage.removeItem('chat_user');
+      location.reload();
+    };
+
+    // القائمة الجانبية للموبايل
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('toggle-sidebar').onclick = () => {
+      sidebar.classList.toggle('open');
+      document.getElementById('close-sidebar').style.display = 'inline-block';
+    };
+    document.getElementById('close-sidebar').onclick = () => sidebar.classList.remove('open');
+
+    // === عرض الرسائل ===
+    const messagesEl = document.getElementById('messages');
+    const emojis = ['❤️', '😂', '👍', '🔥'];
+
+    function createMessageEl(msg) {
+      const isMine = currentUser && msg.user === currentUser.username;
+      const row = document.createElement('div');
+      row.className = `msg-row ${isMine ? 'mine' : 'other'}`;
+      row.dataset.id = msg.id;
+
+      let bodyHtml = '';
+      if (msg.type === 'voice') bodyHtml = `<audio controls src="${msg.content}"></audio>`;
+      else if (msg.type === 'image') bodyHtml = `<img class="chat-img" src="${msg.content}">`;
+      else if (msg.type === 'video') bodyHtml = `<video class="chat-video" controls src="${msg.content}"></video>`;
+      else bodyHtml = `<div class="msg-text"></div>`;
+
+      const replyHtml = msg.replyTo ? `<div class="reply-quote">↩ ${msg.replyTo.user}: ${msg.replyTo.preview}</div>` : '';
+
+      row.innerHTML = `
+        ${renderAvatar(msg.avatar)}
+        <div class="msg">
+          <div class="msg-meta"><strong>${msg.user}</strong><span>${msg.time}</span></div>
+          ${replyHtml}
+          ${bodyHtml}
+          <div class="msg-actions">
+            <button class="react-btn reply-trigger">↩ رد</button>
+            ${emojis.map(em => `<button class="react-btn emoji-trigger" data-em="${em}">${em}</button>`).join('')}
+            <span class="reactions-box"></span>
+          </div>
+        </div>
+      `;
+
+      if (msg.type === 'text') row.querySelector('.msg-text').textContent = msg.content;
+      updateReactionsUI(row, msg.reactions || {});
+
+      row.querySelector('.reply-trigger').onclick = () => {
+        const preview = msg.type === 'text' ? msg.content.slice(0, 35) : `[${msg.type}]`;
+        replyTarget = { id: msg.id, user: msg.user, preview };
+        document.getElementById('reply-text').textContent = `رد على ${msg.user}: ${preview}`;
+        document.getElementById('reply-bar').style.display = 'flex';
+        document.getElementById('input').focus();
+      };
+
+      row.querySelectorAll('.emoji-trigger').forEach(btn => {
+        btn.onclick = () => socket.emit('react', { msgId: msg.id, emoji: btn.dataset.em });
+      });
+
+      return row;
+    }
+
+    function updateReactionsUI(row, reactions) {
+      const box = row.querySelector('.reactions-box');
+      if (!box) return;
+      box.innerHTML = Object.entries(reactions)
+        .map(([em, users]) => `<span class="react-btn" style="background:rgba(56,189,248,0.25);">${em} ${users.length}</span>`)
+        .join(' ');
+    }
+
+    socket.on('chat history', (list) => {
+      messagesEl.innerHTML = '';
+      list.forEach(m => messagesEl.appendChild(createMessageEl(m)));
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+
+    socket.on('chat message', (msg) => {
+      messagesEl.appendChild(createMessageEl(msg));
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+
+    socket.on('update reactions', ({ msgId, reactions }) => {
+      const row = messagesEl.querySelector(`.msg-row[data-id="${msgId}"]`);
+      if (row) updateReactionsUI(row, reactions);
+    });
+
+    socket.on('system message', (text) => {
+      const div = document.createElement('div');
+      div.className = 'sys-msg';
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+
+    // === إرسال نص وجاري الكتابة ===
+    const input = document.getElementById('input');
+    const typingBar = document.getElementById('typing-bar');
+    let typingTimer;
+
+    document.getElementById('cancel-reply').onclick = () => {
+      replyTarget = null;
+      document.getElementById('reply-bar').style.display = 'none';
+    };
+
+    input.addEventListener('input', () => {
+      socket.emit('typing', true);
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => socket.emit('typing', false), 1500);
+    });
+
+    socket.on('typing', ({ user, isTyping }) => {
+      typingBar.textContent = isTyping ? `${user} يكتب الآن...` : '';
+    });
+
+    document.getElementById('form').onsubmit = (e) => {
+      e.preventDefault();
+      if (!input.value.trim()) return;
+      socket.emit('chat message', { type: 'text', content: input.value.trim(), replyTo: replyTarget });
+      socket.emit('typing', false);
+      input.value = '';
+      replyTarget = null;
+      document.getElementById('reply-bar').style.display = 'none';
+    };
+
+    // === إرسال صورة أو فيديو ===
+    document.getElementById('media-input').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) return alert('الملف كبير! أقصى حجم 15 ميجا.');
+      const reader = new FileReader();
+      reader.onload = () => {
+        const type = file.type.startsWith('video') ? 'video' : 'image';
+        socket.emit('chat message', { type, content: reader.result, replyTo: replyTarget });
+        replyTarget = null;
+        document.getElementById('reply-bar').style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    };
+
+    // === تسجيل فويس ===
+    const recordBtn = document.getElementById('record-btn');
+    let mediaRecorder, audioChunks = [], isRecording = false;
+
+    recordBtn.onclick = async () => {
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = () => socket.emit('chat message', { type: 'voice', content: reader.result });
+            reader.readAsDataURL(blob);
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          recordBtn.classList.add('recording');
+          recordBtn.textContent = '⏹';
+        } catch {
+          alert('اسمح للمتصفح بالوصول للميكروفون!');
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        recordBtn.classList.remove('recording');
+        recordBtn.textContent = '🎤';
+      }
+    };
+
+    // === المتصلين + أزرار الاتصال ===
+    socket.on('online users', (list) => {
+      document.getElementById('online-count').textContent = list.length;
+      const box = document.getElementById('online-list');
+      box.innerHTML = '';
+      list.forEach(u => {
+        const div = document.createElement('div');
+        div.className = 'online-item';
+        const isMe = u.id === socket.id;
+        div.innerHTML = `
+          ${renderAvatar(u.avatar)}
+          <span>${u.username}${isMe ? ' (أنت)' : ''}</span>
+          ${isMe ? '' : `
+            <div class="call-actions">
+              <button class="mini-btn" title="مكالمة صوت" onclick="startCall('${u.id}', 'audio')">📞</button>
+              <button class="mini-btn" title="مكالمة فيديو" onclick="startCall('${u.id}', 'video')">📹</button>
+            </div>`}
+        `;
+        box.appendChild(div);
+      });
+    });
+
+    // === مكالمات الصوت والفيديو (WebRTC) ===
+    let pc, localStream, remotePeerId, incomingOffer = null, incomingType = 'video';
+    const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+    const callModal = document.getElementById('call-modal');
+    const callStatus = document.getElementById('call-status');
+    const acceptBtn = document.getElementById('accept-call-btn');
+    const localVideo = document.getElementById('local-video');
+    const remoteVideo = document.getElementById('remote-video');
+
+    async function setupPeer(targetId, callType) {
+      remotePeerId = targetId;
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === 'video' });
+      localVideo.srcObject = localStream;
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.ontrack = (e) => { remoteVideo.srcObject = e.streams[0]; callStatus.textContent = 'متصل الآن 🟢'; };
+      pc.onicecandidate = (e) => {
+        if (e.candidate) socket.emit('ice-candidate', { to: targetId, candidate: e.candidate });
+      };
+    }
+
+    window.startCall = async (targetId, callType) => {
+      try {
+        sidebar.classList.remove('open');
+        callModal.style.display = 'flex';
+        acceptBtn.style.display = 'none';
+        callStatus.textContent = callType === 'video' ? 'جاري الاتصال فيديو...' : 'جاري الاتصال صوت...';
+        await setupPeer(targetId, callType);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('call-offer', { to: targetId, offer, callType });
+      } catch {
+        alert('تأكد من إعطاء إذن الكاميرا والمايك!');
+        endCall(false);
+      }
+    };
+
+    socket.on('call-offer', ({ from, user, offer, callType }) => {
+      remotePeerId = from;
+      incomingOffer = offer;
+      incomingType = callType;
+      callModal.style.display = 'flex';
+      acceptBtn.style.display = 'inline-block';
+      callStatus.textContent = `${user.username} بيتصل بيك (${callType === 'video' ? 'فيديو' : 'صوت'})...`;
+    });
+
+    acceptBtn.onclick = async () => {
+      acceptBtn.style.display = 'none';
+      await setupPeer(remotePeerId, incomingType);
+      await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      socket.emit('call-answer', { to: remotePeerId, answer });
+      callStatus.textContent = 'متصل الآن 🟢';
+    };
+
+    socket.on('call-answer', async ({ answer }) => {
+      if (pc) await pc.setRemoteDescription(new RTCSessionDescription(answer));
+    });
+
+    socket.on('ice-candidate', async ({ candidate }) => {
+      if (pc && candidate) await pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
+    });
+
+    function endCall(notify = true) {
+      if (notify && remotePeerId) socket.emit('call-end', { to: remotePeerId });
+      if (pc) { pc.close(); pc = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      localVideo.srcObject = null;
+      remoteVideo.srcObject = null;
+      callModal.style.display = 'none';
+      acceptBtn.style.display = 'none';
+      remotePeerId = null;
+    }
+
+    document.getElementById('end-call-btn').onclick = () => endCall(true);
+    socket.on('call-end', () => endCall(false));
+  </script>
+</body>
+</html>
